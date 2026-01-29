@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Gunting Batu Kertas</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f4f4f9; padding: 20px; }
+        #webcam-container { margin: 20px auto; border: 5px solid #333; width: max-content; border-radius: 10px; overflow: hidden; }
+        #label-container { font-size: 24px; font-weight: bold; margin-top: 20px; color: #2c3e50; }
+        .result-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: inline-block; min-width: 300px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; background: #27ae60; color: white; border: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>Gunting, Batu, Kertas <br><small>(AI Edition)</small></h1>
+    
+    <div class="result-box">
+        <button type="button" onclick="init()">Mulai Kamera</button>
+        <div id="webcam-container"></div>
+        <div id="label-container">Menunggu kamera...</div>
+        <h2 id="battle-result">Lawan AI Anda!</h2>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <script type="text/javascript">
+        // GANTI URL INI dengan link model kamu dari Teachable Machine
+        const URL = "https://teachablemachine.withgoogle.com/models/0r6g4nPKF/"; 
+
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            // Load model
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            // Setup webcam
+            const flip = true; 
+            webcam = new tmImage.Webcam(400, 400, flip);
+            await webcam.setup(); 
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
+            labelContainer = document.getElementById("label-container");
+        }
+
+        async function loop() {
+            webcam.update(); 
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            
+            // Cari hasil prediksi dengan probabilitas tertinggi
+            let highestProb = 0;
+            let bestPrediction = "";
+
+            for (let i = 0; i < maxPredictions; i++) {
+                if (prediction[i].probability > highestProb) {
+                    highestProb = prediction[i].probability;
+                    bestPrediction = prediction[i].className;
+                }
+            }
+
+            // Tampilkan hasil di layar
+            if (highestProb > 0.8) { // Hanya proses jika akurasi di atas 80%
+                labelContainer.innerHTML = "Kamu mengeluarkan: " + bestPrediction;
+                // Di sini kamu bisa menambahkan logika "Computer Move" untuk bermain!
+            }
+        }
+    </script>
+</body>
+</html>
